@@ -1,0 +1,76 @@
+{
+  "job_id": "banking-transaction-frequency-anomaly",
+  "description": "Detects anomalous transaction frequencies for banking fraud detection",
+  "analysis_config": {
+    "bucket_span": "1h",
+    "detectors": [
+      {
+        "detector_description": "High transaction count by account",
+        "function": "high_count",
+        "partition_field_name": "banking.account_number"
+      },
+      {
+        "detector_description": "Unusual transaction patterns by account and type",
+        "function": "count",
+        "partition_field_name": "banking.account_number",
+        "by_field_name": "banking.transaction_type"
+      },
+      {
+        "detector_description": "Rare transaction types by account",
+        "function": "rare",
+        "by_field_name": "banking.transaction_type",
+        "partition_field_name": "banking.account_number"
+      }
+    ],
+    "influencers": [
+      "banking.account_number",
+      "banking.customer_name",
+      "banking.transaction_type",
+      "banking.vendor",
+      "source.geo.country_name"
+    ]
+  },
+  "data_description": {
+    "time_field": "@timestamp",
+    "time_format": "epoch_ms"
+  },
+  "model_plot_config": {
+    "enabled": true,
+    "terms": "banking.account_number"
+  },
+  "results_index_name": "custom-banking-transaction-frequency-anomaly",
+  "allow_lazy_open": false,
+  "analysis_limits": {
+    "model_memory_limit": "256mb",
+    "categorization_examples_limit": 4
+  },
+  "datafeed_config": {
+    "datafeed_id": "datafeed-banking-transaction-frequency-anomaly",
+    "indices": ["banking-transactions-*"],
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "term": {
+              "event.category": "financial"
+            }
+          },
+          {
+            "term": {
+              "event.type": "transaction"
+            }
+          }
+        ]
+      }
+    },
+    "scroll_size": 1000,
+    "delayed_data_check_config": {
+      "enabled": true,
+      "check_window": "2h"
+    }
+  },
+  "custom_settings": {
+    "created_by": "fraud_detection_generator",
+    "version": "1.0"
+  }
+}

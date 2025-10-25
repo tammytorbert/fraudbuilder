@@ -1,0 +1,203 @@
+{
+  "version": "8.0.0",
+  "objects": [
+    {
+      "id": "all-fraud-transactions",
+      "type": "search",
+      "attributes": {
+        "title": "All Fraud Transactions",
+        "description": "Shows all transactions marked as fraudulent",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.vendor",
+          "source.geo.country_name",
+          "banking.fraud_indicators"
+        ],
+        "sort": [
+          [
+            "@timestamp",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.is_fraud: true\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "high-amount-transactions",
+      "type": "search",
+      "attributes": {
+        "title": "High Amount Transactions (>$5000)",
+        "description": "Shows transactions with amounts greater than $5000",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.vendor",
+          "banking.is_fraud"
+        ],
+        "sort": [
+          [
+            "banking.amount",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.amount >= 5000\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "rapid-succession-transactions",
+      "type": "search",
+      "attributes": {
+        "title": "Rapid Succession Transactions",
+        "description": "Shows transactions with rapid succession fraud indicators",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.vendor",
+          "banking.fraud_indicators"
+        ],
+        "sort": [
+          [
+            "@timestamp",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.fraud_indicators: rapid_succession\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "geographic-anomaly-transactions",
+      "type": "search",
+      "attributes": {
+        "title": "Geographic Anomaly Transactions",
+        "description": "Shows transactions from suspicious geographic locations",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "source.geo.country_name",
+          "source.geo.city_name",
+          "banking.fraud_indicators"
+        ],
+        "sort": [
+          [
+            "@timestamp",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.fraud_indicators: geographic_anomaly\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "off-hours-transactions",
+      "type": "search",
+      "attributes": {
+        "title": "Off-Hours Transactions",
+        "description": "Shows transactions occurring during unusual hours",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.vendor",
+          "banking.fraud_indicators"
+        ],
+        "sort": [
+          [
+            "@timestamp",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.fraud_indicators: off_hours\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "suspicious-vendors",
+      "type": "search",
+      "attributes": {
+        "title": "Suspicious Vendor Transactions",
+        "description": "Shows transactions with suspicious vendors",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.vendor",
+          "banking.is_fraud"
+        ],
+        "sort": [
+          [
+            "@timestamp",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"banking.vendor: (\\\"Unknown Merchant\\\" or \\\"Cash Advance\\\" or \\\"Money Transfer\\\" or \\\"Cryptocurrency Exchange\\\" or \\\"Offshore Banking\\\")\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    },
+    {
+      "id": "account-risk-analysis",
+      "type": "search",
+      "attributes": {
+        "title": "Account Risk Analysis",
+        "description": "Shows accounts with high risk scores for investigation",
+        "hits": 0,
+        "columns": [
+          "@timestamp",
+          "banking.account_number",
+          "banking.customer_name",
+          "event.risk_score",
+          "banking.transaction_type",
+          "banking.amount",
+          "banking.is_fraud"
+        ],
+        "sort": [
+          [
+            "event.risk_score",
+            "desc"
+          ]
+        ],
+        "version": 1,
+        "kibanaSavedObjectMeta": {
+          "searchSourceJSON": "{\"index\":\"banking-transactions\",\"highlightAll\":true,\"version\":true,\"query\":{\"query\":\"event.risk_score >= 70\",\"language\":\"kuery\"},\"filter\":[]}"
+        }
+      }
+    }
+  ]
+}

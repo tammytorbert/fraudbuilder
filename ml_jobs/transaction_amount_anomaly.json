@@ -1,0 +1,83 @@
+{
+  "job_id": "banking-transaction-amount-anomaly",
+  "description": "Detects anomalous transaction amounts for banking fraud detection",
+  "analysis_config": {
+    "bucket_span": "15m",
+    "detectors": [
+      {
+        "detector_description": "High transaction amounts by account",
+        "function": "high_mean",
+        "field_name": "banking.amount",
+        "partition_field_name": "banking.account_number"
+      },
+      {
+        "detector_description": "Low transaction amounts by account", 
+        "function": "low_mean",
+        "field_name": "banking.amount",
+        "partition_field_name": "banking.account_number"
+      },
+      {
+        "detector_description": "Unusual transaction amount variance",
+        "function": "high_varp",
+        "field_name": "banking.amount",
+        "partition_field_name": "banking.account_number"
+      }
+    ],
+    "influencers": [
+      "banking.account_number",
+      "banking.customer_name",
+      "banking.transaction_type",
+      "banking.vendor"
+    ]
+  },
+  "data_description": {
+    "time_field": "@timestamp",
+    "time_format": "epoch_ms"
+  },
+  "model_plot_config": {
+    "enabled": true,
+    "terms": "banking.account_number"
+  },
+  "results_index_name": "custom-banking-transaction-amount-anomaly",
+  "allow_lazy_open": false,
+  "analysis_limits": {
+    "model_memory_limit": "128mb",
+    "categorization_examples_limit": 4
+  },
+  "datafeed_config": {
+    "datafeed_id": "datafeed-banking-transaction-amount-anomaly",
+    "indices": ["banking-transactions-*"],
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "term": {
+              "event.category": "financial"
+            }
+          },
+          {
+            "term": {
+              "event.type": "transaction"
+            }
+          },
+          {
+            "range": {
+              "banking.amount": {
+                "gt": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "scroll_size": 1000,
+    "delayed_data_check_config": {
+      "enabled": true,
+      "check_window": "30m"
+    }
+  },
+  "custom_settings": {
+    "created_by": "fraud_detection_generator",
+    "version": "1.0"
+  }
+}

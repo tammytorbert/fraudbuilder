@@ -1,0 +1,55 @@
+{
+  "rule": {
+    "name": "Geographic Anomaly Banking Transactions",
+    "description": "Detects banking transactions from suspicious geographic locations that may indicate fraudulent activity.",
+    "risk_score": 80,
+    "severity": "high",
+    "type": "query",
+    "query": "event.category:financial AND event.type:transaction AND source.geo.country_name:(Nigeria OR Romania OR Russia OR China)",
+    "index": ["banking-transactions-*"],
+    "interval": "5m",
+    "from": "now-6m",
+    "to": "now",
+    "filters": [],
+    "language": "kuery",
+    "max_signals": 100,
+    "tags": [
+      "banking",
+      "fraud",
+      "geographic_anomaly",
+      "suspicious_location"
+    ],
+    "threat": [
+      {
+        "framework": "MITRE ATT&CK",
+        "tactic": {
+          "id": "TA0040",
+          "name": "Impact",
+          "reference": "https://attack.mitre.org/tactics/TA0040/"
+        },
+        "technique": [
+          {
+            "id": "T1565",
+            "name": "Data Manipulation",
+            "reference": "https://attack.mitre.org/techniques/T1565/"
+          }
+        ]
+      }
+    ],
+    "version": 1,
+    "author": ["Fraud Detection Team"],
+    "license": "Elastic License v2",
+    "rule_id": "geographic-anomaly-banking-transactions",
+    "false_positives": [
+      "Legitimate international travel",
+      "Business transactions",
+      "Online purchases from international vendors",
+      "Expatriate activities"
+    ],
+    "references": [
+      "https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2019-a003"
+    ],
+    "timeline_id": "banking-fraud-timeline",
+    "timeline_title": "Banking Fraud Investigation Timeline"
+  }
+}

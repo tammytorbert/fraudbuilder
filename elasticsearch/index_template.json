@@ -1,0 +1,178 @@
+{
+  "index_patterns": ["banking-transactions-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.refresh_interval": "5s",
+      "index.max_result_window": 50000
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {
+          "type": "date",
+          "format": "strict_date_optional_time||epoch_millis"
+        },
+        "banking": {
+          "properties": {
+            "account_number": {
+              "type": "keyword",
+              "fields": {
+                "text": {
+                  "type": "text"
+                }
+              }
+            },
+            "customer_name": {
+              "type": "keyword",
+              "fields": {
+                "text": {
+                  "type": "text"
+                }
+              }
+            },
+            "customer_id": {
+              "type": "keyword"
+            },
+            "transaction_id": {
+              "type": "keyword"
+            },
+            "transaction_type": {
+              "type": "keyword"
+            },
+            "amount": {
+              "type": "double"
+            },
+            "currency": {
+              "type": "keyword"
+            },
+            "vendor": {
+              "type": "keyword",
+              "fields": {
+                "text": {
+                  "type": "text"
+                }
+              }
+            },
+            "description": {
+              "type": "text",
+              "fields": {
+                "keyword": {
+                  "type": "keyword",
+                  "ignore_above": 256
+                }
+              }
+            },
+            "is_fraud": {
+              "type": "boolean"
+            },
+            "fraud_indicators": {
+              "type": "keyword"
+            }
+          }
+        },
+        "event": {
+          "properties": {
+            "category": {
+              "type": "keyword"
+            },
+            "type": {
+              "type": "keyword"
+            },
+            "dataset": {
+              "type": "keyword"
+            },
+            "action": {
+              "type": "keyword"
+            },
+            "outcome": {
+              "type": "keyword"
+            },
+            "severity": {
+              "type": "long"
+            },
+            "risk_score": {
+              "type": "long"
+            }
+          }
+        },
+        "user": {
+          "properties": {
+            "id": {
+              "type": "keyword"
+            },
+            "name": {
+              "type": "keyword",
+              "fields": {
+                "text": {
+                  "type": "text"
+                }
+              }
+            },
+            "email": {
+              "type": "keyword",
+              "fields": {
+                "text": {
+                  "type": "text"
+                }
+              }
+            },
+            "phone": {
+              "type": "keyword"
+            }
+          }
+        },
+        "source": {
+          "properties": {
+            "geo": {
+              "properties": {
+                "city_name": {
+                  "type": "keyword"
+                },
+                "region_name": {
+                  "type": "keyword"
+                },
+                "country_name": {
+                  "type": "keyword"
+                },
+                "location": {
+                  "type": "geo_point"
+                }
+              }
+            }
+          }
+        },
+        "location": {
+          "properties": {
+            "city": {
+              "type": "keyword"
+            },
+            "state": {
+              "type": "keyword"
+            },
+            "country": {
+              "type": "keyword"
+            },
+            "coordinates": {
+              "properties": {
+                "lat": {
+                  "type": "double"
+                },
+                "lon": {
+                  "type": "double"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "priority": 100,
+  "version": 1,
+  "_meta": {
+    "description": "Index template for banking transaction fraud detection data",
+    "created_by": "fraud_generator",
+    "created_date": "2024-01-01"
+  }
+}

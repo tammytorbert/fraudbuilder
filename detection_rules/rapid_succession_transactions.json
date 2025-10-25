@@ -1,0 +1,64 @@
+{
+  "rule": {
+    "name": "Rapid Succession Banking Transactions",
+    "description": "Detects multiple banking transactions from the same account within a short time period, which may indicate fraudulent activity.",
+    "risk_score": 75,
+    "severity": "high",
+    "type": "threshold",
+    "query": "event.category:financial AND event.type:transaction AND banking.transaction_type:(withdrawal OR purchase)",
+    "threshold": {
+      "field": "banking.account_number",
+      "value": 5,
+      "cardinality": [
+        {
+          "field": "banking.transaction_id",
+          "value": 5
+        }
+      ]
+    },
+    "index": ["banking-transactions-*"],
+    "interval": "2h",
+    "from": "now-2h",
+    "to": "now",
+    "filters": [],
+    "language": "kuery",
+    "max_signals": 100,
+    "tags": [
+      "banking",
+      "fraud",
+      "rapid_succession",
+      "high_frequency"
+    ],
+    "threat": [
+      {
+        "framework": "MITRE ATT&CK",
+        "tactic": {
+          "id": "TA0040",
+          "name": "Impact",
+          "reference": "https://attack.mitre.org/tactics/TA0040/"
+        },
+        "technique": [
+          {
+            "id": "T1565",
+            "name": "Data Manipulation",
+            "reference": "https://attack.mitre.org/techniques/T1565/"
+          }
+        ]
+      }
+    ],
+    "version": 1,
+    "author": ["Fraud Detection Team"],
+    "license": "Elastic License v2",
+    "rule_id": "rapid-succession-banking-transactions",
+    "false_positives": [
+      "Legitimate bulk transactions",
+      "Automated payment systems",
+      "Business account activities"
+    ],
+    "references": [
+      "https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2019-a003"
+    ],
+    "timeline_id": "banking-fraud-timeline",
+    "timeline_title": "Banking Fraud Investigation Timeline"
+  }
+}

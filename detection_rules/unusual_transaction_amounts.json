@@ -1,0 +1,56 @@
+{
+  "rule": {
+    "name": "Unusual Banking Transaction Amounts",
+    "description": "Detects banking transactions with unusually large or micro amounts that may indicate fraudulent activity.",
+    "risk_score": 70,
+    "severity": "medium",
+    "type": "query",
+    "query": "event.category:financial AND event.type:transaction AND (banking.amount:>=10000 OR banking.amount:<=5)",
+    "index": ["banking-transactions-*"],
+    "interval": "5m",
+    "from": "now-6m",
+    "to": "now",
+    "filters": [],
+    "language": "kuery",
+    "max_signals": 100,
+    "tags": [
+      "banking",
+      "fraud",
+      "unusual_amounts",
+      "large_amount",
+      "micro_amount"
+    ],
+    "threat": [
+      {
+        "framework": "MITRE ATT&CK",
+        "tactic": {
+          "id": "TA0040",
+          "name": "Impact",
+          "reference": "https://attack.mitre.org/tactics/TA0040/"
+        },
+        "technique": [
+          {
+            "id": "T1565",
+            "name": "Data Manipulation",
+            "reference": "https://attack.mitre.org/techniques/T1565/"
+          }
+        ]
+      }
+    ],
+    "version": 1,
+    "author": ["Fraud Detection Team"],
+    "license": "Elastic License v2",
+    "rule_id": "unusual-banking-transaction-amounts",
+    "false_positives": [
+      "Large legitimate purchases",
+      "Business transactions",
+      "Micro-payment testing",
+      "Subscription services"
+    ],
+    "references": [
+      "https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2019-a003"
+    ],
+    "timeline_id": "banking-fraud-timeline",
+    "timeline_title": "Banking Fraud Investigation Timeline"
+  }
+}

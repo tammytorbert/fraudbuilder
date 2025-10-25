@@ -1,0 +1,138 @@
+# Fraud Detection Data Generator Configuration
+
+# Account Generation Settings
+accounts:
+  total_count: 1000
+  fraud_percentage_min: 1.0  # Minimum percentage of accounts with fraud
+  fraud_percentage_max: 5.0  # Maximum percentage of accounts with fraud
+
+# Time Range Settings
+time_range:
+  start_date: "2025-01-01"  # Start date for transaction data
+  end_date: "2025-09-15"    # End date for transaction data (6 months)
+
+# Transaction Generation Settings
+transactions:
+  normal_accounts:
+    min_transactions_per_month: 5
+    max_transactions_per_month: 50
+    transaction_types:
+      - deposit
+      - withdrawal
+      - purchase
+      - credit
+  
+  fraud_accounts:
+    min_transactions_per_month: 10
+    max_transactions_per_month: 100
+    fraud_patterns:
+      - rapid_succession  # Multiple transactions in short time
+      - unusual_amounts   # Unusually large amounts
+      - off_hours        # Transactions at unusual times
+      - geographic_anomaly # Transactions from unusual locations
+
+# Transaction Amount Ranges
+amounts:
+  normal:
+    deposit:
+      min: 100
+      max: 5000
+    withdrawal:
+      min: 20
+      max: 1000
+    purchase:
+      min: 5
+      max: 500
+    credit:
+      min: 50
+      max: 2000
+  
+  fraud:
+    large_amounts:
+      min: 5000
+      max: 50000
+    micro_amounts:
+      min: 1
+      max: 10
+
+# Geographic Settings
+locations:
+  normal_countries: ["United States", "Canada", "United Kingdom", "Mexico"]
+  fraud_countries: ["Nigeria", "Romania", "Russia", "China"]
+  us_states:
+    - "California"
+    - "New York"
+    - "Texas"
+    - "Florida"
+    - "Illinois"
+    - "Pennsylvania"
+    - "Ohio"
+    - "Georgia"
+    - "North Carolina"
+    - "Michigan"
+
+# Vendor Categories
+vendors:
+  normal:
+    - "Amazon"
+    - "Walmart"
+    - "Target"
+    - "Starbucks"
+    - "McDonald's"
+    - "Shell Gas Station"
+    - "Home Depot"
+    - "Best Buy"
+    - "Grocery Store"
+    - "Local Restaurant"
+  
+  suspicious:
+    - "Unknown Merchant"
+    - "Cash Advance"
+    - "Money Transfer"
+    - "Cryptocurrency Exchange"
+    - "Offshore Banking"
+
+# Elasticsearch Settings
+elasticsearch:
+  # Connection settings - use environment variables for security
+  host: "${ELASTICSEARCH_HOST:localhost}"
+  port: "${ELASTICSEARCH_PORT:9200}"
+  scheme: "${ELASTICSEARCH_SCHEME:http}"
+  username: "${ELASTICSEARCH_USERNAME:elastic}"
+  password: "${ELASTICSEARCH_PASSWORD:changeme}"
+  api_key: "${ELASTICSEARCH_API_KEY:}"  # Alternative to username/password
+  ca_certs: "${ELASTICSEARCH_CA_CERTS:}"  # Path to CA certificate file
+  verify_certs: "${ELASTICSEARCH_VERIFY_CERTS:true}"
+  
+  # Index settings
+  index_name: "banking-transactions"
+  index_pattern: "banking-transactions-*"
+
+# Kibana Settings
+kibana:
+  # Connection settings - use environment variables for security
+  host: "${KIBANA_HOST:localhost}"
+  port: "${KIBANA_PORT:5601}"
+  scheme: "${KIBANA_SCHEME:http}"
+  username: "${KIBANA_USERNAME:elastic}"
+  password: "${KIBANA_PASSWORD:changeme}"
+  
+# ECS Field Mappings
+ecs_mapping:
+  timestamp_field: "@timestamp"
+  event_category: "financial"
+  event_type: "transaction"
+  event_dataset: "banking.transaction"
+
+# Output Settings
+output:
+  format: "ndjson"  # Newline delimited JSON for Elasticsearch bulk import
+  batch_size: 5000  # Increased for better performance
+  output_file: "banking_transactions.ndjson"
+
+# Detection Rules Settings
+detection:
+  rules_output_dir: "detection_rules"
+  ml_jobs_output_dir: "ml_jobs"
+  dashboards_output_dir: "dashboards"
+  saved_searches_output_dir: "saved_searches"
