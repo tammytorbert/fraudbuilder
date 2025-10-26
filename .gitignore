@@ -1,2 +1,4 @@
 # Ignore large dataset files
 *.ndjson
+*.ndjson.old
+output/*.ndjson
