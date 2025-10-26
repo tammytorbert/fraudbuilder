@@ -7,6 +7,7 @@ for testing Elastic Security fraud detection capabilities.
 """
 
 import json
+import os
 import random
 import yaml
 import argparse
@@ -128,17 +129,25 @@ class FraudGenerator:
             self.fraud_account_count
         ))
         
+        # Percentage of fraud accounts that will show no fraud activity
+        no_activity_pct = float(self.config['accounts'].get('fraud_no_activity_percentage', 0))
+        no_activity_prob = max(0.0, min(1.0, no_activity_pct / 100.0))
+        
         for i in tqdm(range(self.config['accounts']['total_count'])):
             is_fraud = i in fraud_account_indices
             
             # Generate fraud patterns for fraud accounts
             fraud_patterns = []
             if is_fraud:
-                available_patterns = self.config['transactions']['fraud_accounts']['fraud_patterns']
-                fraud_patterns = random.sample(
-                    available_patterns, 
-                    random.randint(1, min(3, len(available_patterns)))
-                )
+                # Some fraud accounts will have no fraud activity in the period
+                if random.random() < no_activity_prob:
+                    fraud_patterns = []
+                else:
+                    available_patterns = self.config['transactions']['fraud_accounts']['fraud_patterns']
+                    fraud_patterns = random.sample(
+                        available_patterns, 
+                        random.randint(1, min(3, len(available_patterns)))
+                    )
             
             account = BankingAccount(
                 account_number=self.generate_account_number(),
@@ -176,12 +185,31 @@ class FraudGenerator:
         amount_config = self.config['amounts']['normal'][transaction_type]
         return round(random.uniform(amount_config['min'], amount_config['max']), 2)
     
-    def get_vendor(self, is_fraud: bool = False) -> str:
-        """Get vendor name based on fraud status."""
-        if is_fraud and random.random() < 0.3:  # 30% chance of suspicious vendor
-            return random.choice(self.config['vendors']['suspicious'])
-        return random.choice(self.config['vendors']['normal'])
-    
+    def get_vendor(self, transaction_type: str, is_fraud: bool = False) -> str:
+        """Get vendor name based on transaction type and fraud status.
+        Banks (deposit/withdrawal) vs Retailers (purchase/credit/refund).
+        """
+        bank_types = {"deposit", "withdrawal"}
+        if transaction_type in bank_types:
+            if is_fraud and random.random() < 0.3:
+                return random.choice(self.config['vendors']['banks']['suspicious'])
+            return random.choice(self.config['vendors']['banks']['normal'])
+        else:
+            list_key = 'suspicious' if (is_fraud and random.random() < 0.3) else 'normal'
+            vendor_list = self.config['vendors']['retailers'][list_key]
+            if transaction_type == "refund":
+                weights_cfg = (
+                    self.config.get('transactions', {})
+                    .get('vendor_weights', {})
+                    .get('refund', {})
+                    .get('retailers', {})
+                    .get(list_key, {})
+                )
+                if weights_cfg:
+                    weights = [weights_cfg.get(v, 1) for v in vendor_list]
+                    return random.choices(vendor_list, weights=weights, k=1)[0]
+            return random.choice(vendor_list)
+
     def get_location(self, is_fraud: bool = False, fraud_pattern: str = None) -> Dict[str, str]:
         """Generate transaction location."""
         if is_fraud and fraud_pattern == "geographic_anomaly":
@@ -266,6 +294,8 @@ class FraudGenerator:
             description = f"Deposit - {vendor}"
         elif transaction_type == "credit":
             description = f"Credit - {vendor}"
+        elif transaction_type == "refund":
+            description = f"Refund - {vendor}"
         
         return Transaction(
             timestamp=timestamp.isoformat(),
@@ -319,11 +349,18 @@ class FraudGenerator:
                 if transaction_date > end_date:
                     break
                 
-                transaction_type = random.choice(
-                    self.config['transactions']['normal_accounts']['transaction_types']
-                )
+                # Choose transaction type (weighted if configured)
+                weights_cfg = self.config['transactions']['normal_accounts'].get('transaction_type_weights')
+                if weights_cfg:
+                    types = list(weights_cfg.keys())
+                    weights = list(weights_cfg.values())
+                    transaction_type = random.choices(types, weights=weights, k=1)[0]
+                else:
+                    transaction_type = random.choice(
+                        self.config['transactions']['normal_accounts']['transaction_types']
+                    )
                 amount = self.get_transaction_amount(transaction_type)
-                vendor = self.get_vendor()
+                vendor = self.get_vendor(transaction_type)
                 location = self.get_location()
                 timestamp = self.generate_transaction_time(transaction_date)
                 
@@ -362,7 +399,7 @@ class FraudGenerator:
                 timestamp = base_time + timedelta(minutes=random.randint(1, 120))
                 transaction_type = random.choice(["withdrawal", "purchase"])
                 amount = self.get_transaction_amount(transaction_type, True, pattern)
-                vendor = self.get_vendor(True)
+                vendor = self.get_vendor(transaction_type, True)
                 location = self.get_location(True, pattern)
                 
                 transaction = self.create_ecs_transaction(
@@ -378,7 +415,7 @@ class FraudGenerator:
                 timestamp = self.generate_transaction_time(fraud_date, True, pattern)
                 transaction_type = random.choice(["withdrawal", "purchase"])
                 amount = self.get_transaction_amount(transaction_type, True, pattern)
-                vendor = self.get_vendor(True)
+                vendor = self.get_vendor(transaction_type, True)
                 location = self.get_location(True, pattern)
                 
                 indicators = [pattern]
@@ -400,7 +437,7 @@ class FraudGenerator:
                 timestamp = self.generate_transaction_time(fraud_date, True, pattern)
                 transaction_type = random.choice(["withdrawal", "purchase"])
                 amount = self.get_transaction_amount(transaction_type, True, pattern)
-                vendor = self.get_vendor(True)
+                vendor = self.get_vendor(transaction_type, True)
                 location = self.get_location(True, pattern)
                 
                 transaction = self.create_ecs_transaction(
@@ -416,7 +453,7 @@ class FraudGenerator:
                 timestamp = self.generate_transaction_time(fraud_date, True, pattern)
                 transaction_type = random.choice(["withdrawal", "purchase"])
                 amount = self.get_transaction_amount(transaction_type, True, pattern)
-                vendor = self.get_vendor(True)
+                vendor = self.get_vendor(transaction_type, True)
                 location = self.get_location(True, pattern)
                 
                 transaction = self.create_ecs_transaction(
@@ -427,14 +464,68 @@ class FraudGenerator:
     
     def export_to_ndjson(self, filename: str = None) -> None:
         """Export transactions to NDJSON format for Elasticsearch."""
-        if filename is None:
-            filename = self.config['output']['output_file']
+        # Normalize filename: use config default when None/empty/non-string
+        if not isinstance(filename, str) or not filename:
+            filename = str(self.config.get('output', {}).get('output_file', 'banking_transactions.ndjson'))
         
-        print(f"Exporting {len(self.transactions)} transactions to {filename}...")
+        # Chunking settings
+        split_enabled = bool(self.config['output'].get('split_enabled', False))
+        max_mb = int(self.config['output'].get('max_file_size_mb', 100))
+        max_bytes = max_mb * 1024 * 1024
         
-        with open(filename, 'w') as f:
+        total = len(self.transactions)
+        if not split_enabled:
+            print(f"Exporting {total} transactions to {filename}...")
+            # Ensure parent directory exists
+            parent_dir = os.path.dirname(filename)
+            if parent_dir and not os.path.exists(parent_dir):
+                os.makedirs(parent_dir, exist_ok=True)
+            with open(filename, 'w') as f:
+                for transaction in tqdm(self.transactions):
+                    doc = {
+                        "@timestamp": transaction.timestamp,
+                        "banking": {
+                            "account_number": transaction.account_number,
+                            "customer_name": transaction.customer_name,
+                            "customer_id": transaction.customer_id,
+                            "transaction_id": transaction.transaction_id,
+                            "transaction_type": transaction.transaction_type,
+                            "amount": transaction.amount,
+                            "currency": transaction.currency,
+                            "vendor": transaction.vendor,
+                            "description": transaction.description,
+                            "is_fraud": transaction.is_fraud,
+                            "fraud_indicators": transaction.fraud_indicators
+                        },
+                        "event": transaction.event,
+                        "user": transaction.user,
+                        "source": transaction.source,
+                        "location": transaction.location
+                    }
+                    f.write(json.dumps(doc, cls=CustomJSONEncoder) + '\n')
+            print(f"Export complete: {filename}")
+            return
+        
+        # Split export into multiple files not exceeding max_bytes
+        base_dir = os.path.dirname(filename) or '.'
+        if not os.path.exists(base_dir):
+            os.makedirs(base_dir, exist_ok=True)
+        base_name, ext = os.path.splitext(os.path.basename(filename))
+        part_idx = 1
+        current_bytes = 0
+        current_count = 0
+        files_written = []
+        
+        def make_part_path(idx: int) -> str:
+            return os.path.join(base_dir, f"{base_name}-part-{idx:05d}{ext}")
+        
+        part_path = make_part_path(part_idx)
+        print(f"Exporting {total} transactions into chunked files (<= {max_mb}MB each)...")
+        f = open(part_path, 'w')
+        files_written.append(part_path)
+        
+        try:
             for transaction in tqdm(self.transactions):
-                # Convert transaction to dictionary and format for Elasticsearch
                 doc = {
                     "@timestamp": transaction.timestamp,
                     "banking": {
@@ -455,16 +546,41 @@ class FraudGenerator:
                     "source": transaction.source,
                     "location": transaction.location
                 }
-                
-                f.write(json.dumps(doc, cls=CustomJSONEncoder) + '\n')
+                line = json.dumps(doc, cls=CustomJSONEncoder) + '\n'
+                line_bytes = len(line.encode('utf-8'))
+                # If writing this line would exceed max_bytes, roll to next file
+                if current_bytes > 0 and current_bytes + line_bytes > max_bytes:
+                    f.close()
+                    part_idx += 1
+                    part_path = make_part_path(part_idx)
+                    f = open(part_path, 'w')
+                    files_written.append(part_path)
+                    current_bytes = 0
+                    current_count = 0
+                f.write(line)
+                current_bytes += line_bytes
+                current_count += 1
+        finally:
+            f.close()
         
-        print(f"Export complete: {filename}")
+        print(f"Export complete: wrote {len(files_written)} files")
+        for p in files_written:
+            try:
+                size_mb = os.path.getsize(p) / (1024 * 1024)
+                print(f"  {p}  ({size_mb:.2f} MB)")
+            except Exception:
+                print(f"  {p}")
     
     def generate_summary_report(self) -> None:
         """Generate a summary report of the generated data."""
         total_transactions = len(self.transactions)
         fraud_transactions = sum(1 for t in self.transactions if t.is_fraud)
         normal_transactions = total_transactions - fraud_transactions
+        
+        # Count fraud accounts with no fraud patterns (implies no fraud transactions added)
+        fraud_accounts_no_patterns = sum(
+            1 for a in self.accounts if a.is_fraud_account and len(a.fraud_patterns) == 0
+        )
         
         print("\n" + "="*50)
         print("FRAUD DETECTION DATA GENERATION SUMMARY")
@@ -475,6 +591,7 @@ class FraudGenerator:
         print(f"\nTotal Transactions: {total_transactions:,}")
         print(f"Fraud Transactions: {fraud_transactions:,} ({fraud_transactions/total_transactions*100:.1f}%)")
         print(f"Normal Transactions: {normal_transactions:,} ({normal_transactions/total_transactions*100:.1f}%)")
+        print(f"Fraud Accounts With No Activity: {fraud_accounts_no_patterns}")
         
         # Fraud pattern breakdown
         pattern_counts = {}
@@ -486,7 +603,6 @@ class FraudGenerator:
         print(f"\nFraud Pattern Distribution:")
         for pattern, count in sorted(pattern_counts.items()):
             print(f"  {pattern}: {count}")
-        
         print("="*50)
     
     def run(self, output_file: str = None) -> None:

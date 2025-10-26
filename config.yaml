@@ -2,25 +2,33 @@
 
 # Account Generation Settings
 accounts:
-  total_count: 1000
+  total_count: 100000
   fraud_percentage_min: 1.0  # Minimum percentage of accounts with fraud
   fraud_percentage_max: 5.0  # Maximum percentage of accounts with fraud
+  fraud_no_activity_percentage: 20  # % of fraud accounts with no fraud activity
 
 # Time Range Settings
 time_range:
   start_date: "2025-01-01"  # Start date for transaction data
-  end_date: "2025-09-15"    # End date for transaction data (6 months)
+  end_date: "2025-11-30"    # End date for transaction data (6 months)
 
 # Transaction Generation Settings
 transactions:
   normal_accounts:
-    min_transactions_per_month: 5
-    max_transactions_per_month: 50
+    min_transactions_per_month: 1
+    max_transactions_per_month: 100
     transaction_types:
       - deposit
       - withdrawal
       - purchase
       - credit
+      - refund
+    transaction_type_weights:
+      deposit: 20
+      withdrawal: 15
+      purchase: 50
+      credit: 10
+      refund: 5
   
   fraud_accounts:
     min_transactions_per_month: 10
@@ -30,6 +38,24 @@ transactions:
       - unusual_amounts   # Unusually large amounts
       - off_hours        # Transactions at unusual times
       - geographic_anomaly # Transactions from unusual locations
+
+  vendor_weights:
+    refund:
+      retailers:
+        normal:
+          Amazon: 12
+          Walmart: 10
+          Target: 6
+          Home Depot: 5
+          Best Buy: 4
+          Grocery Store: 7
+          Starbucks: 3
+          McDonald's: 3
+          Shell Gas Station: 2
+          Local Restaurant: 2
+        suspicious:
+          "Unknown Merchant": 8
+          "Cryptocurrency Exchange": 3
 
 # Transaction Amount Ranges
 amounts:
@@ -46,6 +72,9 @@ amounts:
     credit:
       min: 50
       max: 2000
+    refund:
+      min: 5
+      max: 500
   
   fraud:
     large_amounts:
@@ -73,24 +102,115 @@ locations:
 
 # Vendor Categories
 vendors:
-  normal:
-    - "Amazon"
-    - "Walmart"
-    - "Target"
-    - "Starbucks"
-    - "McDonald's"
-    - "Shell Gas Station"
-    - "Home Depot"
-    - "Best Buy"
-    - "Grocery Store"
-    - "Local Restaurant"
-  
-  suspicious:
-    - "Unknown Merchant"
-    - "Cash Advance"
-    - "Money Transfer"
-    - "Cryptocurrency Exchange"
-    - "Offshore Banking"
+  banks:
+    normal:
+      - "JPMorgan Chase Bank"
+      - "Bank of America"
+      - "Wells Fargo Bank"
+      - "Citibank"
+      - "U.S. Bank"
+      - "PNC Bank"
+      - "Truist Bank"
+      - "Goldman Sachs Bank USA"
+      - "Capital One Bank"
+      - "TD Bank"
+      - "Morgan Stanley Bank"
+      - "Fifth Third Bank"
+      - "KeyBank"
+      - "Citizens Bank"
+      - "Huntington National Bank"
+      - "Regions Bank"
+      - "BMO Bank"
+      - "M&T Bank"
+      - "First Citizens Bank"
+      - "Ally Bank"
+      - "Chime"
+      - "SoFi Bank"
+      - "Varo Bank"
+      - "Ally Bank"
+      - "BBVA México"
+      - "Banorte"
+      - "Santander México"
+      - "Citibanamex"
+      - "HSBC México"
+      - "Scotiabank Inverlat"
+      - "Inbursa"
+      - "Banco Azteca"
+    suspicious:
+      - "Shadowpoint Financial"
+      - "Black Harbor Trust"
+      - "Granite Gate Credit"
+      - "Red River Reserve"
+      - "Cobalt Meridian Bank"
+      - "Ironclad Capital"
+      - "Blue Orchid Holdings"
+      - "Nightfall National"
+      - "Pinnacle Offshore Bank"
+      - "Obsidian Sovereign"
+  retailers:
+    normal:
+      - "Amazon"
+      - "Walmart"
+      - "Target"
+      - "Costco"
+      - "Home Depot"
+      - "Lowe's"
+      - "Best Buy"
+      - "Sam's Club"
+      - "Kroger"
+      - "Safeway"
+      - "Publix"
+      - "Whole Foods Market"
+      - "Trader Joe's"
+      - "CVS Pharmacy"
+      - "Walgreens"
+      - "7-Eleven"
+      - "Dollar General"
+      - "Dollar Tree"
+      - "Family Dollar"
+      - "Macy's"
+      - "Nordstrom"
+      - "Kohl's"
+      - "JCPenney"
+      - "Bed Bath & Beyond"
+      - "IKEA"
+      - "Starbucks"
+      - "McDonald's"
+      - "Subway"
+      - "Taco Bell"
+      - "Burger King"
+      - "Domino's Pizza"
+      - "Pizza Hut"
+      - "Shell Gas Station"
+      - "Chevron Gas Station"
+      - "Circle K"
+      - "OXXO"
+      - "Bodega Aurrera"
+      - "Soriana"
+      - "Chedraui"
+      - "Liverpool"
+      - "Elektra"
+      - "Suburbia"
+      - "Sanborns"
+      - "Superama"
+      - "Comercial Mexicana"
+      - "La Comer"
+      - "Costco México"
+      - "Sam's Club México"
+      - "Petro Seven"
+      - "AutoZone"
+      - "Office Depot"
+    suspicious:
+      - "Midnight Exchange"
+      - "Silverline Trading Co."
+      - "Red Harbor Imports"
+      - "Nightshade Market"
+      - "Ironbridge Logistics"
+      - "Crimson Harbor Goods"
+      - "Shadowleaf Distributors"
+      - "Obsidian Imports"
+      - "Ravenwood Traders"
+      - "Cinderstone Outlet"
 
 # Elasticsearch Settings
 elasticsearch:
@@ -128,7 +248,9 @@ ecs_mapping:
 output:
   format: "ndjson"  # Newline delimited JSON for Elasticsearch bulk import
   batch_size: 5000  # Increased for better performance
-  output_file: "banking_transactions.ndjson"
+  output_file: "output/banking_transactions.ndjson"
+  split_enabled: true  # If true, split NDJSON into multiple files
+  max_file_size_mb: 100  # Max size per output file in megabytes
 
 # Detection Rules Settings
 detection:

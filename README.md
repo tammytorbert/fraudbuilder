@@ -24,6 +24,12 @@ This application generates:
   - Geographic anomalies
   - Suspicious vendors
 
+### Vendor Behavior
+- **Banks vs Retailers**: Deposits/withdrawals route to `vendors.banks`; purchases, credits, and refunds route to `vendors.retailers`.
+- **Suspicious Bias for Fraud**: For fraud transactions, vendors are selected from `suspicious` lists about 30% of the time.
+- **Refund Weighting per Retailer**: Configure refund vendor bias via `transactions.vendor_weights.refund.retailers.normal` and `.suspicious`.
+- **Transaction Type Weights**: Configure rarity of types (e.g., `refund`) under `transactions.normal_accounts.transaction_type_weights`.
+
 ### Elasticsearch Integration
 - **ECS Compliance**: All data follows Elastic Common Schema format
 - **Index Templates**: Pre-configured mappings for optimal search performance
@@ -48,15 +54,19 @@ Ensure you have:
 
 ### Step 2: Installation
 ```bash
-# Navigate to the fraud_builder directory
-cd fraud_builder
+# Navigate to the fraudbuilder directory
+cd fraudbuilder
 
 # Install Python dependencies
 pip install -r requirements.txt
 ```
 
 ### Step 3: Configuration
-Edit `config.yaml` to match your environment:
+Edit `config.yaml` to match your environment. Key areas:
+- `vendors.banks` and `vendors.retailers` define bank vs retailer names.
+- `transactions.normal_accounts.transaction_type_weights` controls type rarity (e.g., refunds vs purchases).
+- `transactions.vendor_weights.refund.retailers.{normal|suspicious}` controls per-retailer refund weighting.
+
 ```yaml
 elasticsearch:
   host: "${ELASTICSEARCH_HOST:localhost}"
@@ -91,7 +101,7 @@ export ELASTICSEARCH_PASSWORD="your-password"
 ### Step 4: Deploy Elasticsearch Components
 **This must be done BEFORE generating data**
 ```bash
-python setup_elasticsearch.py
+python3 setup_elasticsearch.py
 ```
 This script will:
 - ✅ Create index templates
@@ -103,7 +113,7 @@ This script will:
 
 ### Step 5: Generate Fraud Data
 ```bash
-python fraud_generator.py
+python3 fraud_generator.py
 ```
 This will create:
 - `banking_transactions.ndjson` - Transaction data ready for Elasticsearch
@@ -111,7 +121,7 @@ This will create:
 
 ### Step 6: Load Data into Elasticsearch
 ```bash
-python elasticsearch_loader.py
+python3 elasticsearch_loader.py
 ```
 This will:
 - Bulk load all transaction data
@@ -150,51 +160,43 @@ curl -X POST "localhost:9200/banking-transactions/_bulk" \
 
 ## Advanced Configuration
 
-The `config.yaml` file allows extensive customization:
+Customize generation behavior via `config.yaml`:
+- `accounts.total_count`: Number of accounts to generate
+- `accounts.fraud_percentage_min` / `accounts.fraud_percentage_max`: Percent of accounts flagged as fraud
+- `accounts.fraud_no_activity_percentage`: Percent of fraud accounts with no fraud activity
+- `vendors.banks.normal` / `vendors.banks.suspicious`: Bank vendor pools
+- `vendors.retailers.normal` / `vendors.retailers.suspicious`: Retailer vendor pools
+- `transactions.normal_accounts.transaction_types`: Enabled transaction types
+- `transactions.normal_accounts.transaction_type_weights`: Rarity/weight per type (e.g., `purchase`, `refund`)
+- `amounts.normal.refund`: Typical refund amount range
+- `transactions.vendor_weights.refund.retailers.normal` and `.suspicious`: Per-retailer refund weighting
 
+Example snippet:
 ```yaml
-# Account and transaction settings
 accounts:
-  count: 1000                    # Number of accounts to generate
-  fraud_percentage: 0.03         # 3% of accounts will have fraud
+  total_count: 1000
+  fraud_percentage_min: 1.0
+  fraud_percentage_max: 5.0
+  fraud_no_activity_percentage: 20
 
-# Transaction settings
 transactions:
-  months_of_data: 6             # Generate 6 months of data
-  transactions_per_day: 15      # Average transactions per account per day
-  
-# Fraud patterns
-fraud_patterns:
-  rapid_succession_probability: 0.4
-  unusual_amount_probability: 0.3
-  off_hours_probability: 0.2
-  geographic_anomaly_probability: 0.1
-
-# Geographic settings
-geography:
-  primary_countries: ["United States", "Canada", "United Kingdom"]
-  fraud_countries: ["Nigeria", "Romania", "Russia", "China"]
-
-# Elasticsearch connection with environment variable support
-elasticsearch:
-  host: "${ELASTICSEARCH_HOST:localhost}"
-  port: "${ELASTICSEARCH_PORT:9200}"
-  scheme: "${ELASTICSEARCH_SCHEME:http}"
-  username: "${ELASTICSEARCH_USERNAME:elastic}"
-  password: "${ELASTICSEARCH_PASSWORD:changeme}"
-  api_key: "${ELASTICSEARCH_API_KEY:}"
-  ca_certs: "${ELASTICSEARCH_CA_CERTS:}"
-  verify_certs: "${ELASTICSEARCH_VERIFY_CERTS:true}"
-  index_name: "banking-transactions"
-  index_pattern: "banking-transactions-*"
-
-# Kibana connection
-kibana:
-  host: "${KIBANA_HOST:localhost}"
-  port: "${KIBANA_PORT:5601}"
-  scheme: "${KIBANA_SCHEME:http}"
-  username: "${KIBANA_USERNAME:elastic}"
-  password: "${KIBANA_PASSWORD:changeme}"
+  normal_accounts:
+    transaction_type_weights:
+      deposit: 20
+      withdrawal: 15
+      purchase: 50
+      credit: 10
+      refund: 5
+  vendor_weights:
+    refund:
+      retailers:
+        normal:
+          Amazon: 12
+          Walmart: 10
+          Grocery Store: 7
+        suspicious:
+          "Unknown Merchant": 8
+          "Cryptocurrency Exchange": 3
 ```
 
 ### Environment Variables
