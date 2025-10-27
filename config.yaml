@@ -90,15 +90,17 @@ locations:
   fraud_countries: ["Nigeria", "Romania", "Russia", "China"]
   us_states:
     - "California"
-    - "New York"
-    - "Texas"
     - "Florida"
-    - "Illinois"
-    - "Pennsylvania"
-    - "Ohio"
     - "Georgia"
-    - "North Carolina"
+    - "Illinois"
     - "Michigan"
+    - "Nevada"
+    - "New Jersey"
+    - "New York"
+    - "North Carolina"
+    - "Ohio"
+    - "Pennsylvania"
+    - "Texas"
 
 # Vendor Categories
 vendors:

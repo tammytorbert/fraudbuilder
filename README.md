@@ -120,11 +120,20 @@ This will create:
 - Summary report of generated accounts and transactions
 
 ### Step 6: Load Data into Elasticsearch
+The loader now accepts either a single file or a directory.
+
 ```bash
-python3 elasticsearch_loader.py
+# Load a single NDJSON file
+python3 elasticsearch_loader.py --data-path output/banking_transactions.ndjson
+
+# Load all supported files from a directory (JSON/NDJSON/JSONL)
+python3 elasticsearch_loader.py --data-path output/
+
+# Specify a custom config file
+python3 elasticsearch_loader.py --data-path /path/to/data --config config.yaml
 ```
 This will:
-- Bulk load all transaction data
+- Bulk load all transaction data (optimized for performance)
 - Create index aliases
 - Verify data was loaded correctly
 
@@ -223,6 +232,37 @@ export KIBANA_PASSWORD="your-password"
 ```
 
 The format `${VAR_NAME:default_value}` allows fallback to default values when environment variables are not set.
+
+#### Elastic Cloud environment example
+Use the following environment variables when connecting to Elastic Cloud (replace values with yours):
+
+```bash
+export ELASTICSEARCH_HOST="latam-fraud-e1bf9e.es.us-central1.gcp.cloud.es.io"
+export ELASTICSEARCH_PORT="9243"
+export ELASTICSEARCH_SCHEME="https"
+export ELASTICSEARCH_USERNAME="logaroo"
+export ELASTICSEARCH_PASSWORD="password"  # replace with your real password
+```
+
+- Port `9243` and `https` are typical for Elastic Cloud.
+- You can alternatively use an API key instead of username/password:
+
+```bash
+export ELASTICSEARCH_HOST="latam-fraud-e1bf9e.es.us-central1.gcp.cloud.es.io"
+export ELASTICSEARCH_PORT="9243"
+export ELASTICSEARCH_SCHEME="https"
+export ELASTICSEARCH_API_KEY="your-base64-api-key"
+export ELASTICSEARCH_VERIFY_CERTS="true"
+```
+
+If you also access Kibana via Elastic Cloud:
+```bash
+export KIBANA_HOST="your-kibana-host"
+export KIBANA_PORT="9243"
+export KIBANA_SCHEME="https"
+export KIBANA_USERNAME="your-username"
+export KIBANA_PASSWORD="your-password"
+```
 
 ## Generated Files and Components
 
